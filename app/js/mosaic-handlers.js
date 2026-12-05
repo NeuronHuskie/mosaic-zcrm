@@ -590,18 +590,51 @@ mosaic.handlers = {
 
                     // ── close widget ──────────────────────────────────────────────────────
                     case 'Escape':
-                        if (mosaic.config.close_on_escape) {
-                            mosaic.con.log('mosaic.handlers.keyboard.setup() | Escape key pressed - closing widget.');
-                            if (mosaic.context.isFlyout) {
-                                mosaic.respond(mosaic.flyout.responses.buildDismissResponse());
-                            } else {
-                                $Client.close(null);
-                            }
-                        }
+                        mosaic.handlers.dismiss.ifAllowed('Escape key pressed');
                         break;
                 }
             });
 
+        },
+    },
+
+    // ── mouse back / forward buttons ──────────────────────────────────────────
+    // a press over the widget stays inside its iframe, but the browser still runs the back /
+    // forward button against the crm page behind the popup or flyout - navigating the page
+    // away while the client script is still waiting on this widget. cancel that navigation and
+    // treat the press like escape: close as dismissed if close_on_escape allows it, otherwise
+    // do nothing (a form that doesn't close on escape shouldn't lose its input to a stray click)
+    mouse: {
+        // MouseEvent.button: 3 = back, 4 = forward
+        isNavigationButton(e) {
+            return e.button === 3 || e.button === 4;
+        },
+
+        setup() {
+            // a related list sits in the crm page itself - back there is ordinary navigation
+            if (mosaic.context.isRelatedList) return;
+
+            // browsers navigate on mousedown or on mouseup - cancel both, act once on mouseup
+            document.addEventListener('mousedown', (e) => {
+                if (mosaic.handlers.mouse.isNavigationButton(e)) e.preventDefault();
+            });
+            document.addEventListener('mouseup', (e) => {
+                if (!mosaic.handlers.mouse.isNavigationButton(e)) return;
+                e.preventDefault();
+                mosaic.handlers.dismiss.ifAllowed(`Mouse ${e.button === 3 ? 'back' : 'forward'} button pressed`);
+            });
+        },
+    },
+
+    // ── dismiss ───────────────────────────────────────────────────────────────
+    // the client script gets null, as for zoho's own X
+    dismiss: {
+        ifAllowed(reason) {
+            if (!mosaic.config.close_on_escape) return false;
+
+            mosaic.con.log(`mosaic.handlers.dismiss.ifAllowed() | ${reason} - closing widget.`);
+            mosaic.respond(mosaic.context.isFlyout ? mosaic.flyout.responses.buildDismissResponse() : null);
+            return true;
         },
     },
 

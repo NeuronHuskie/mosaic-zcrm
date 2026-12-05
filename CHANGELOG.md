@@ -2,6 +2,43 @@
 
 ---
 
+> ## Client Script v1.0.4
+
+### Changes
+
+- Flyouts now stay open when the user navigates the CRM to another page (`close_on_exit: false`, new `mosaic.DEFAULTS.flyout.close_on_exit`). A flyout doesn't cover the page, so the user can navigate while one is open. Before, Mosaic only passed `close_on_exit` to Zoho when the caller set it, and Zoho treats a missing value as `true`: it closed the flyout with the page but never ended the client script's `flyout.notify({}, { wait: true })`. The script never returned, and Mosaic popups and flyouts on the next page did nothing until a reload. Mosaic now always sends `close_on_exit`, `false` unless the caller or the default says otherwise. The flyout survives the navigation, the user answers it on the new page, and the client script carries on there. Popups are unchanged: they cover the page, so the user can't navigate from behind them.
+
+### Files Changed
+
+| File | Change |
+|---|---|
+| `cscript/mosaic.js` | `close_on_exit: false` in `DEFAULTS.flyout`; `buildFlyoutConfig` always sends `close_on_exit` (caller's value, else the default); JSDoc; version bump to 1.0.4 |
+| `cscript/mosaic-tests.js` | Add "Leaving the Page" test (mouse back on a popup and a flyout, back ignored on a form without `close_on_escape`, a flyout staying open across navigation and answered on the new page) |
+| `docs/reference/popup-flyout-options.md` | `close_on_exit` default and description; warning on `close_on_exit: true` |
+| `docs/reference/defaults.md` | `flyout.close_on_exit` |
+| `README.md` | Client Script version 1.0.4 |
+
+---
+
+> ## v1.0.6
+
+### Changes
+
+- The mouse back and forward buttons no longer navigate the CRM page behind a popup or flyout. A press over the widget stays inside its iframe, but the browser still ran the button against the page behind, so the CRM went back while the client script was still waiting on the widget. The widget now cancels the navigation (`preventDefault` on `mousedown` and `mouseup` for buttons 3 and 4) and treats the press like Escape: it closes as dismissed (`null`) when `close_on_escape` is on, and otherwise does nothing, so a form that doesn't close on Escape doesn't lose its input to a stray click. Related lists are left alone, since they sit in the page and back is ordinary navigation there. Over Zoho's backdrop, or with the browser's own Back button, the browser still navigates; the widget can't see those.
+- Escape and the mouse buttons share one dismiss, `mosaic.handlers.dismiss.ifAllowed()`, which closes through `mosaic.respond()`. Escape's behaviour is unchanged.
+
+### Files Changed
+
+| File | Change |
+|---|---|
+| `app/js/mosaic-handlers.js` | Add `mouse.setup()` / `mouse.isNavigationButton()` and `dismiss.ifAllowed()`; Escape uses `dismiss.ifAllowed()` |
+| `app/js/mosaic-core.js` | Call `mosaic.handlers.mouse.setup()` during init; version bump to 1.0.6 |
+| `tests/mosaic-regression-tests.js` | Tests for the mouse back / forward buttons (popup dismiss, `close_on_escape` off, other buttons ignored, flyout dismiss marker, related list untouched) and the flyout `close_on_exit` default |
+| `docs/reference/popup-flyout-options.md` | Keyboard and Mouse Shortcuts: mouse back / forward row and backdrop note |
+| `README.md` | Widget version 1.0.6 |
+
+---
+
 > ## v1.0.5
 
 ### Changes

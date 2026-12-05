@@ -46,7 +46,7 @@
 const mosaic = (function() {
     'use strict';
 
-    const VERSION = '1.0.3';
+    const VERSION = '1.0.4';
     const WIDGET_API_NAME = 'mosaic';
 
     // ╭──────────────────────────────────────────────────╮
@@ -62,7 +62,7 @@ const mosaic = (function() {
         flyout_max_width_vw:    45,
         flyout_max_height_vh:   72,
         popup:                  { top: '20px', left: 'center', animation_type: 4 },
-        flyout:                 { header: '☰', top: '20px', left: 'center', animation_type: 1 },
+        flyout:                 { header: '☰', top: '20px', left: 'center', animation_type: 1, close_on_exit: false },
         // ── methods defaults ──────────────────────────────────────────────────
         confirmation:           { height: '350px', width: '420px',  buttons: ['Cancel', 'OK'],      close_icon: true, close_on_escape: false, submit_on_enter: false, enable_markdown: true },
         message:                { height: '350px', width: '420px',  buttons: ['OK'],                close_icon: true, close_on_escape: true,  submit_on_enter: true,  enable_markdown: true, show_buttons: true, show_icon: true, message_type: 'info' },
@@ -137,7 +137,7 @@ const mosaic = (function() {
      * @property {number}  [animation_type=1]      - Flyout animation type (1–6)
      * @property {boolean} [close_icon=true]       - Show close icon in flyout (rendered by widget; ZDK close_icon is always overridden to false)
      * @property {boolean} [close_on_escape=true]  - Close flyout when Escape key is pressed
-     * @property {boolean} [close_on_exit]         - Close flyout when user navigates away from the page
+     * @property {boolean} [close_on_exit=false]   - Close flyout when user navigates away from the page. Zoho never answers the waiting script then, and widgets stay dead until a reload
      * @property {MosaicOverrides} [overrides={}]  - Override default widget behavior
      */
 
@@ -441,6 +441,10 @@ const mosaic = (function() {
         animation_type:  options.animation_type ?? DEFAULTS.flyout.animation_type,
         close_on_escape: options.close_on_escape ?? type_defaults.close_on_escape,
         close_icon:      options.close_icon ?? type_defaults.close_icon,
+        // always sent - zoho treats a missing close_on_exit as true. a flyout closed with the page
+        // never answers notify(), and the stuck wait blocks every widget until a reload. kept open
+        // (the default), the user can still answer it on the new page and the script returns
+        close_on_exit:   options.close_on_exit ?? DEFAULTS.flyout.close_on_exit,
         height:          options.height ?? type_defaults.height,
         width:           options.width ?? type_defaults.width,
 
@@ -450,9 +454,7 @@ const mosaic = (function() {
 
         ...(options.right !== undefined
             ? { right: options.right }
-            : { left: options.left ?? DEFAULTS.flyout.left }),
-
-        ...pickDefined(options, ['close_on_exit'])
+            : { left: options.left ?? DEFAULTS.flyout.left })
     });
 
     /**

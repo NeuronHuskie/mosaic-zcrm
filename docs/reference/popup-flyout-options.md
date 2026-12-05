@@ -20,7 +20,7 @@ All primary methods (`form`, `input`, `table`, `launcher`, `html`, `pdf`, `confi
 | `close_on_escape` | boolean | varies | Close on Escape key press |
 | `animation_type` | number | `4` | Open animation style (1-6) |
 | `flyout` | boolean | `false` | Open as a Zoho CRM flyout instead of a popup |
-| `close_on_exit` | boolean |  | Flyout-only Zoho close behavior |
+| `close_on_exit` | boolean | `false` | Flyout only. Close the flyout when the user navigates the CRM to another page - see the warning below |
 | `overrides` | object | `{}` | Per-call format and theme overrides - see [Overrides](overrides.md) |
 
 ---
@@ -65,9 +65,14 @@ Flyouts use the same `height` and `width` options, but Zoho caps flyouts at `50v
 > [!NOTE]
 > In flyout mode, Zoho's shell-level X button is disabled and Mosaic renders its own X button when `close_icon: true`. This keeps flyout dismissal on the normal Mosaic response path.
 
+> [!WARNING]
+> A flyout doesn't cover the page, so the user can click into the CRM while it's open. Flyouts default to `close_on_exit: false`: the flyout stays open when the user navigates to another page, and when they answer it there the client script carries on, on the new page.
+>
+> With `close_on_exit: true`, Zoho closes the flyout with the page but never ends the client script's wait for its answer. The script never returns, and Mosaic popups and flyouts won't open on any page until the user reloads the browser tab. Mosaic always sends `close_on_exit` to Zoho, because Zoho treats a missing value as `true`.
+
 ---
 
-## Keyboard Shortcuts
+## Keyboard and Mouse Shortcuts
 
 These shortcuts are active in all widget modes:
 
@@ -77,3 +82,7 @@ These shortcuts are active in all widget modes:
 | `Escape` | Closes an open alert overlay; closes the widget if `close_on_escape` is enabled |
 | `Alt + D` | Toggles light/dark mode |
 | Arrow keys | Navigates between footer buttons when one is focused |
+| Mouse back / forward buttons | Popups and flyouts: never navigate the CRM page behind the widget. Close the widget like `Escape` when `close_on_escape` is enabled, otherwise do nothing |
+
+> [!NOTE]
+> The mouse buttons are only caught while the pointer is over the widget. Over Zoho's grey backdrop, or with the browser's own Back button, the browser still navigates the page.

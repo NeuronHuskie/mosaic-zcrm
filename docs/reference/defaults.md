@@ -37,6 +37,7 @@ Applied to all popup and flyout calls unless overridden per-call.
 | `flyout.top` | `'20px'` | Distance from top of viewport |
 | `flyout.left` | `'center'` | Horizontal position |
 | `flyout.animation_type` | `1` | Open animation style (1–6) |
+| `flyout.close_on_exit` | `false` | Close the flyout when the user navigates the CRM to another page. Leave it off: Zoho never answers the waiting client script then, and widgets won't open until a reload - see [Flyout Mode](popup-flyout-options.md#flyout-mode) |
 
 ---
 

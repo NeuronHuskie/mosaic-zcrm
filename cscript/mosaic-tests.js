@@ -60,7 +60,8 @@ function RUN_MOSAIC_STATIC_RESOURCE_TESTS() {
         { actual_value: 'header_truncation', display_value: 'Header Truncation (50-char limit)' },
         { actual_value: 'flyout_responses', display_value: 'Flyout Responses (request id + follow-up popup)' },
         { actual_value: 'flyout_sizing', display_value: 'Flyout Sizing (vw/vh clamp + px pass-through)' },
-        { actual_value: 'caret_at_end', display_value: 'Caret at End of Default Value' }
+        { actual_value: 'caret_at_end', display_value: 'Caret at End of Default Value' },
+        { actual_value: 'leave_page', display_value: 'Leaving the Page (mouse back button + flyout across navigation)' }
     ];
 
     const testMenu = mosaic.launcher(mosaic_tests_items, {
@@ -887,6 +888,40 @@ function RUN_MOSAIC_STATIC_RESOURCE_TESTS() {
         mosaic.message.success('Caret tests complete!', { title: 'Caret at End - Done' });
     };
 
+    // ═══════════════════════════════════════════════════════════════════════
+    //  leaving the page tests
+    // ═══════════════════════════════════════════════════════════════════════
+
+    // The mouse back / forward button, pressed with the pointer over a widget,
+    // used to navigate the CRM page behind it. The widget now cancels that and
+    // treats the press like Escape. Keep the pointer over the widget for each
+    // press - over the grey backdrop the browser still goes back. Step 4 leaves
+    // the page on purpose: flyouts default to close_on_exit: false, so the
+    // flyout stays open across the navigation and can still be answered there.
+    // (With close_on_exit: true Zoho closes it with the page but never ends the
+    // client script's notify() wait, and widgets stay dead until a reload.)
+    const leave_page_tests = () => {
+        if (!run('Leave [1] popup message - mouse back (expect closed with null, page did not move)',
+            mosaic.message('Point at this popup and press your mouse back button. It should close, and the CRM page should not go back.', { title: 'Leave [1/4] - Back closes a popup' }))) return;
+
+        if (!run('Leave [2] popup form, close_on_escape off - mouse back (expect nothing, then your Submit)',
+            mosaic.form({
+                title: 'Leave [2/4] - Back is ignored here',
+                fields: [
+                    { name: 'info', type: 'description', value: 'This form does not close on Escape, so the mouse back button should do nothing at all - no close, no page navigation. Type something, press back, check your text is still here, then click Submit.' },
+                    { name: 'note', type: 'text', label: 'Note' }
+                ]
+            }))) return;
+
+        if (!run('Leave [3] flyout message - mouse back (expect closed with null, page did not move)',
+            mosaic.message('Point at this flyout and press your mouse back button. It should close, and the CRM page should not go back.', { flyout: true, title: 'Leave [3/4] - Back closes a flyout', width: '40vw', height: '300px' }))) return;
+
+        if (!run('Leave [4] flyout - navigate away, then OK (expect the flyout to stay open, and this popup opening on the new page)',
+            mosaic.message('Leave this open and click another module or record in the CRM navigation. The flyout should stay open. Then click OK here: this test\'s result popup should open on the new page.', { flyout: true, title: 'Leave [4/4] - Navigate away, then OK', width: '40vw', height: '300px' }))) return;
+
+        mosaic.message.success('Leaving the page tests complete! Now open any Mosaic widget on this page - it should work without a refresh.', { title: 'Leaving the Page - Done' });
+    };
+
     // ═══════════════════════════════════════════════════════════════════════════
     //  test execution router
     // ═══════════════════════════════════════════════════════════════════════════
@@ -917,7 +952,8 @@ function RUN_MOSAIC_STATIC_RESOURCE_TESTS() {
         header_truncation:      header_truncation_tests,
         flyout_responses:       flyout_response_tests,
         flyout_sizing:          flyout_sizing_tests,
-        caret_at_end:           caret_at_end_tests
+        caret_at_end:           caret_at_end_tests,
+        leave_page:             leave_page_tests
     };
 
     runTests[selectedTest]?.();

@@ -1901,4 +1901,88 @@ async function test(name, fn) {
         assert(clamp.length > 0, 'clampFlyoutDimensions or MAX_HEADER_LENGTH marker not found in cscript/mosaic.js');
         assert(!/\bwindow\b/.test(clamp));
     });
+
+    await test('flyouts stay open on exit by default (sent explicitly); callers and DEFAULTS can turn it on; popups never get it', () => {
+        const { mosaic, flyouts, popups } = loadHelper();
+
+        mosaic.message('x', { flyout: true });
+        mosaic.message('x', { flyout: true, close_on_exit: true });
+        mosaic.DEFAULTS.flyout.close_on_exit = true;
+        mosaic.message('x', { flyout: true });
+        mosaic.message('x');
+
+        assert.deepStrictEqual(flyouts.map(c => c.close_on_exit), [false, true, true]);
+        assert.strictEqual('close_on_exit' in popups[0], false);
+    });
+
+    // widget with recorded document listeners, $Client.close and respond()
+    function loadMouseWidget({ config = { close_on_escape: true }, context: ctx = { isPopup: true, isFlyout: false, isRelatedList: false } } = {}) {
+        const context = loadMosaic();
+        const { mosaic, document } = context;
+        const listeners = {};
+        const closes = [];
+        const responses = [];
+
+        document.addEventListener = (type, fn) => (listeners[type] ||= []).push(fn);
+        context.$Client = { close: (...args) => closes.push(args) };
+        mosaic.config = config;
+        mosaic.context = ctx;
+        if (ctx.isFlyout) mosaic.respond = (response) => responses.push(response);
+
+        mosaic.handlers.mouse.setup();
+
+        const press = (type, button) => {
+            const event = { button, prevented: false, preventDefault() { this.prevented = true; } };
+            (listeners[type] || []).forEach(fn => fn(event));
+            return event;
+        };
+
+        return { mosaic, listeners, closes, responses, press };
+    }
+
+    await test('mouse back / forward never navigate the page and dismiss a popup like escape', () => {
+        const { closes, press } = loadMouseWidget();
+
+        assert.strictEqual(press('mousedown', 3).prevented, true);
+        assert.deepStrictEqual(closes, []);                       // acts on mouseup only
+
+        assert.strictEqual(press('mouseup', 3).prevented, true);
+        assert.deepStrictEqual(closes, [[null]]);
+
+        assert.strictEqual(press('mouseup', 4).prevented, true);
+        assert.strictEqual(closes.length, 2);
+    });
+
+    await test('mouse back / forward on a widget without close_on_escape only block the navigation', () => {
+        const { closes, press } = loadMouseWidget({ config: { close_on_escape: false } });
+
+        assert.strictEqual(press('mousedown', 3).prevented, true);
+        assert.strictEqual(press('mouseup', 3).prevented, true);
+        assert.deepStrictEqual(closes, []);
+    });
+
+    await test('other mouse buttons are left alone', () => {
+        const { closes, press } = loadMouseWidget();
+
+        for (const button of [0, 1, 2]) {
+            assert.strictEqual(press('mousedown', button).prevented, false);
+            assert.strictEqual(press('mouseup', button).prevented, false);
+        }
+        assert.deepStrictEqual(closes, []);
+    });
+
+    await test('mouse back dismisses a flyout through respond() with the dismiss marker', () => {
+        const { closes, responses, press } = loadMouseWidget({ context: { isPopup: false, isFlyout: true, isRelatedList: false } });
+
+        press('mouseup', 3);
+
+        assert.deepStrictEqual(closes, []);
+        assert.strictEqual(JSON.stringify(responses), JSON.stringify([{ __mosaic_dismissed: true }]));
+    });
+
+    await test('mouse navigation buttons are not intercepted in a related list', () => {
+        const { listeners } = loadMouseWidget({ context: { isPopup: false, isFlyout: false, isRelatedList: true } });
+
+        assert.deepStrictEqual(Object.keys(listeners), []);
+    });
 })();

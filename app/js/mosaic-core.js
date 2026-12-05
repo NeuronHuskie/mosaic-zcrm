@@ -6,7 +6,7 @@
 
 const mosaic = {
 
-    version: '1.0.5',
+    version: '1.0.6',
 
     // ── mosaic namespaces ─────────────────────────────────────────────────
     theme: {},
@@ -184,6 +184,7 @@ const mosaic = {
                 await mosaic.ui.widgets.build();
 
                 setTimeout(() => mosaic.handlers.keyboard.setup(), 200);
+                mosaic.handlers.mouse.setup();
 
                 // ── mode-specific post init ───────────────────────────────────────
                 if (isRelatedList) await mosaic.relatedlist.lifecycle.postInit();
